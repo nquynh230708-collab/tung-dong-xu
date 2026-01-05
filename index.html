@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xác suất Thực nghiệm - GV Trịnh Thị Như Quỳnh</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; background-color: #f0f4f8; }
+        header { background: #1b5e20; color: white; padding: 10px; text-align: center; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        
+        .container { display: flex; flex: 1; overflow: hidden; }
+        #left-panel { width: 25%; background: #ffffff; padding: 20px; border-right: 2px solid #cfd8dc; overflow-y: auto; }
+        #center-panel { width: 37.5%; padding: 20px; text-align: center; background: #fafafa; border-right: 2px solid #cfd8dc; overflow-y: auto; }
+        #right-panel { width: 37.5%; padding: 20px; background: #ffffff; overflow-y: auto; }
+
+        .control-group { margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin-bottom: 8px; color: #1b5e20; }
+        select, input, button { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #b0bec5; font-size: 16px; box-sizing: border-box; }
+        
+        button { background: #ff9800; color: white; border: none; cursor: pointer; font-weight: bold; font-size: 18px; box-shadow: 0 4px #e65100; }
+        button:active { box-shadow: 0 0; transform: translateY(4px); }
+
+        .coin-box { display: flex; justify-content: center; gap: 15px; margin: 20px 0; min-height: 120px; }
+        .coin-3d { width: 90px; height: 90px; position: relative; transform-style: preserve-3d; transition: transform 0.1s; }
+        .flipping { animation: rotate3D 0.4s linear infinite; }
+        @keyframes rotate3D { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+
+        .coin-face { position: absolute; width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 35px; font-weight: bold; backface-visibility: hidden; border: 3px solid #d4a017; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .face-s { background: radial-gradient(circle, #ffd700, #b8860b); color: #5d4037; }
+        .face-n { background: radial-gradient(circle, #eeeeee, #9e9e9e); color: #212121; transform: rotateY(180deg); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        th { background: #1b5e20; color: white; padding: 10px; }
+        td { border: 1px solid #cfd8dc; padding: 8px; text-align: center; }
+
+        .footer { position: fixed; bottom: 0; left: 0; width: 100%; background: #1b5e20; color: white; padding: 10px 25px; font-size: 15px; border-top: 4px solid #ff9800; z-index: 1000; }
+        .formula-box { background: #fffde7; padding: 15px; border-radius: 8px; border: 1px solid #fbc02d; margin-top: 15px; box-shadow: 2px 2px 5px rgba(0,0,0,0.05); }
+        .expert-header { color: #e65100; font-weight: bold; font-size: 18px; border-bottom: 2px solid #ff9800; margin-bottom: 10px; display: block; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 style="margin:0;">CÔNG CỤ MÔ PHỎNG XÁC SUẤT TUNG ĐỒNG XU</h2>
+</header>
+
+<div class="container">
+    <div id="left-panel">
+        <div class="control-group">
+            <label>Số lượng đồng xu:</label>
+            <select id="numCoins" onchange="initApp()">
+                <option value="1">1 đồng xu</option>
+                <option value="2">2 đồng xu</option>
+                <option value="3">3 đồng xu</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label>Biến cố ngẫu nhiên (A):</label>
+            <select id="eventList"></select>
+        </div>
+        <div class="control-group">
+            <label>Số lần thực nghiệm (n):</label>
+            <input type="number" id="trials" value="100" max="10000" min="1">
+        </div>
+        <button onclick="runSimulation()">🎲 BẮT ĐẦU TUNG</button>
+        <p style="margin-top:30px; font-size:14px; color: #546e7a;">Phân tích bởi: <b style="color: #e65100;">Chuyên gia soi cầu</b></p>
+    </div>
+
+    <div id="center-panel">
+        <h3 style="color: #1b5e20;">📺 Hình ảnh mô phỏng</h3>
+        <div id="coin-area" class="coin-box"></div>
+        <div id="table-area"></div>
+    </div>
+
+    <div id="right-panel">
+        <span class="expert-header">🔍 CHUYÊN GIA SOI CẦU PHÂN TÍCH</span>
+        <div class="control-group">
+            <input type="checkbox" id="showOmega" style="width: auto;" onchange="renderMath()"> Hiện không gian mẫu $\Omega$
+        </div>
+        <div class="control-group">
+            <input type="checkbox" id="showProb" style="width: auto;" onchange="renderMath()"> Hiện xác suất thực nghiệm
+        </div>
+        <div id="math-output"></div>
+    </div>
+</div>
+
+<div class="footer">
+    Giáo viên: <b>Trịnh Thị Như Quỳnh</b> — Trường THCS Trần Hưng Đạo
+</div>
+
+<audio id="coinSound" src="https://www.soundjay.com/misc/sounds/coin-flip-01.mp3"></audio>
+
+<script>
+    const events = {
+        1: { "A": "Mặt xuất hiện là mặt Sấp (S)", "B": "Mặt xuất hiện là mặt Ngửa (N)" },
+        2: { 
+            "A": "Có ít nhất một mặt Sấp (S)", 
+            "B": "Cả hai mặt đều giống nhau",
+            "C": "Cả hai mặt đều là Ngửa (N)",
+            "D": "Có đúng một mặt Sấp (S)"
+        },
+        3: {
+            "A": "Cả ba mặt đều Sấp (S)",
+            "B": "Có ít nhất một mặt Sấp (S)",
+            "C": "Số mặt Sấp nhiều hơn mặt Ngửa",
+            "D": "Ba mặt xuất hiện như nhau"
+        }
+    };
+
+    function initApp() {
+        const num = document.getElementById("numCoins").value;
+        const list = document.getElementById("eventList");
+        list.innerHTML = Object.entries(events[num]).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+        document.getElementById("coin-area").innerHTML = Array(parseInt(num)).fill('<div class="coin-3d"><div class="coin-face face-s">S</div><div class="coin-face face-n">N</div></div>').join('');
+        renderMath();
+    }
+
+    let results = [];
+
+    function runSimulation() {
+        const sound = document.getElementById("coinSound");
+        sound.currentTime = 0;
+        sound.play();
+
+        const coins = document.querySelectorAll(".coin-3d");
+        coins.forEach(c => c.classList.add("flipping"));
+
+        const n = parseInt(document.getElementById("trials").value);
+        const num = parseInt(document.getElementById("numCoins").value);
+
+        setTimeout(() => {
+            results = [];
+            let lastBatch = [];
+            for(let i=0; i<n; i++) {
+                let flip = Array.from({length: num}, () => Math.random() > 0.5 ? 'S' : 'N');
+                results.push(flip);
+                if(i === n-1) lastBatch = flip;
+            }
+
+            coins.forEach((c, idx) => {
+                c.classList.remove("flipping");
+                c.style.transform = lastBatch[idx] === 'S' ? "rotateY(0deg)" : "rotateY(180deg)";
+            });
+
+            renderTable();
+            renderMath();
+        }, 600);
+    }
+
+    function renderTable() {
+        let html = `<table><tr><th>Lần</th>${results[0].map((_, i) => `<th>ĐX ${i+1}</th>`).join('')}</tr>`;
+        results.slice(-5).forEach((row, i) => {
+            html += `<tr><td>${results.length - 4 + i}</td>${row.map(r => `<td>${r}</td>`).join('')}</tr>`;
+        });
+        html += "</table><p style='font-size:12px; color:#666;'>(Hiển thị 5 kết quả gần nhất)</p>";
+        document.getElementById("table-area").innerHTML = html;
+    }
+
+    function renderMath() {
+        const output = document.getElementById("math-output");
+        const num = parseInt(document.getElementById("numCoins").value);
+        const showOmega = document.getElementById("showOmega").checked;
+        const showProb = document.getElementById("showProb").checked;
+        
+        let mathStr = "";
+
+        if (showOmega) {
+            let omega = ["S", "N"];
+            for(let i=1; i<num; i++) {
+                let temp = [];
+                omega.forEach(o => { temp.push(o + "S"); temp.push(o + "N"); });
+                omega = temp;
+            }
+            mathStr += `<div class='formula-box'><b>Tập hợp không gian mẫu:</b><br>$\\Omega = \\{ ${omega.join(';\\ ')} \\}$<br>Số phần tử: $n(\\Omega) = ${omega.length}$</div>`;
+        }
+
+        if (showProb && results.length > 0) {
+            const eventKey = document.getElementById("eventList").value;
+            const eventName = events[num][eventKey];
+            
+            let success = results.filter(r => {
+                const s = r.filter(x => x==='S').length;
+                const n = r.filter(x => x==='N').length;
+                if(eventName.includes("ít nhất một mặt Sấp")) return s >= 1;
+                if(eventName.includes("giống nhau")) return new Set(r).size === 1;
+                if(eventName === "Mặt xuất hiện là mặt Sấp (S)") return r[0] === 'S';
+                if(eventName === "Cả hai mặt đều là Ngửa (N)") return n === 2;
+                if(eventName === "Cả ba mặt đều Sấp (S)") return s === 3;
+                if(eventName.includes("Sấp nhiều hơn")) return s > n;
+                return s === 1;
+            }).length;
+
+            mathStr += `<div class='formula-box'>
+                <b>Xác suất thực nghiệm của biến cố $A$:</b><br>
+                $A$: "${eventName}"<br>
+                Số lần biến cố $A$ xảy ra: $n(A) = ${success}$<br>
+                Tổng số lần thực nghiệm: $n = ${results.length}$<br><br>
+                Công thức: $P(A) = \\dfrac{n(A)}{n} = \\dfrac{${success}}{${results.length}} \\approx ${(success/results.length).toFixed(4)}$
+            </div>`;
+        }
+
+        output.innerHTML = mathStr;
+        renderMathInElement(output, { delimiters: [{left: "$", right: "$", display: false}] });
+    }
+
+    window.onload = initApp;
+</script>
+</body>
+</html>
